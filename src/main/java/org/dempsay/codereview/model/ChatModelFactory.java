@@ -10,7 +10,9 @@ import org.dempsay.codereview.config.ModelConfig;
 
 /**
  * Creates langchain4j chat models from configuration.
- * 
+ * Ollama thinking is disabled ({@code think=false}) so reasoning tokens do not consume
+ * {@code num_predict} / {@code reviewMaxTokens} before structured review output.
+ *
  * @since 1.0.0
  * @author Shawn Dempsay {@literal <shawn@dempsay.org>}
  */
@@ -35,6 +37,7 @@ public final class ChatModelFactory {
           .temperature(model.temperature())
           .numPredict(maxTokens)
           .timeout(model.resolveTimeout())
+          .think(false)
           .build();
     }
     if (model.isOpenRouter()) {
@@ -70,6 +73,7 @@ public final class ChatModelFactory {
           .temperature(model.temperature())
           .numPredict(maxTokens)
           .timeout(model.resolveTimeout())
+          .think(false)
           .build();
     }
     if (model.isOpenRouter()) {

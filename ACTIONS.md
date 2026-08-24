@@ -1,5 +1,10 @@
 # ACTIONS.md
 
+## 2026-08-24
+
+- Ollama `think=false` in `ChatModelFactory` (chat + streaming) so thinking models such as `qwen3.8-27b-mlx` spend `reviewMaxTokens` on findings, not chain-of-thought
+- Dogfood `qwen3.8-27b-mlx:256k` same 3-file sample: ~26s / 437 output tokens vs ~4.3 min / 4990 with thinking; 10/10 APPROVE. Residual `</think>` tags still appear in content; formatting agent was quieter than the thinking run
+
 ## 2026-07-14
 
 - Tightened `java-exceptional.md`: mandatory verification pass, explicit ban on adapter-boundary (`throws` helpers + public `try/catch`), Gson `@Override` carve-out only; synced bundled rules (Ollama parity with OpenRouter on store-fs I/O)

@@ -2,6 +2,12 @@
 
 Requirements learned during implementation that extend or refine `PRD.md`.
 
+## 2026-08-24 — Ollama thinking off for review calls
+
+- Qwen 3.8 (and other Ollama thinking models) think by default. Thinking tokens count against `num_predict` / `reviewMaxTokens`, so structured review output is empty, truncated, or delayed.
+- `PARAMETER think false` is not supported in Ollama 0.32.x Modelfiles; `SYSTEM /no_think` does not disable it. The client must send `think: false` on `/api/chat`.
+- `ChatModelFactory` sets langchain4j `.think(false)` on Ollama chat and streaming models. OpenRouter is unchanged.
+
 ## 2026-07-08 — Review output cap (`reviewMaxTokens`)
 
 - `reviewMaxTokens` caps generation per LLM call (agent review, summarize, chat) — maps to Ollama `numPredict` and OpenRouter `maxTokens`.
