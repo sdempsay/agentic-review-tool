@@ -1,5 +1,10 @@
 package org.dempsay.codereview.ingest;
 
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -118,27 +123,78 @@ public final class RepoIngestService {
       );
     }
 
-    return ExceptionalSupport.supply(() -> Files.readString(filePath), listener)
-        .chain((readListener, content) -> {
-          if (isBinaryContent(content)) {
-            return ExceptionalResponse.success(
-                ChangedFile.skipped(relativePath, ChangeType.EXISTING, "Binary file")
-            );
-          }
-          if (content.length() > maxFileBytes) {
-            return ExceptionalResponse.success(
-                ChangedFile.skipped(
-                    relativePath,
-                    ChangeType.EXISTING,
-                    "File exceeds maxDiffKb limit (" + (maxFileBytes / 1024) + " KB)"
-                )
-            );
-          }
-          return ExceptionalResponse.success(ChangedFile.included(relativePath, ChangeType.EXISTING, content));
-        }, listener);
+    // Read raw bytes: Files.readString throws MalformedInputException on non-UTF-8
+    // (binary) files, which used to abort the whole repo ingest with only the
+    // decoder's message ("Input length = N").
+    return ExceptionalSupport.supply(() -> Files.readAllBytes(filePath), readFailureListener(relativePath, listener))
+        .chain((readListener, bytes) -> decodeRepoFile(relativePath, bytes, maxFileBytes), listener);
   }
 
-  private static boolean isBinaryContent(final String content) {
-    return content.indexOf('\0') >= 0;
+  private static ExceptionalResponse<ChangedFile> decodeRepoFile(
+      final String relativePath,
+      final byte[] bytes,
+      final int maxFileBytes
+  ) {
+    if (containsNul(bytes)) {
+      return ExceptionalResponse.success(
+          ChangedFile.skipped(relativePath, ChangeType.EXISTING, "Binary file")
+      );
+    }
+
+    // Decode strictly, with no listener: a decoding failure here means "binary",
+    // not an error, so it must not be recorded as the command's failure message.
+    final ExceptionalResponse<String> decoded = ExceptionalSupport.supply(() -> decodeUtf8Strict(bytes));
+    if (decoded.wasError()) {
+      return ExceptionalResponse.success(
+          ChangedFile.skipped(relativePath, ChangeType.EXISTING, "Binary file (not valid UTF-8)")
+      );
+    }
+
+    final String content = decoded.response();
+    if (content.length() > maxFileBytes) {
+      return ExceptionalResponse.success(
+          ChangedFile.skipped(
+              relativePath,
+              ChangeType.EXISTING,
+              "File exceeds maxDiffKb limit (" + (maxFileBytes / 1024) + " KB)"
+          )
+      );
+    }
+    return ExceptionalResponse.success(ChangedFile.included(relativePath, ChangeType.EXISTING, content));
+  }
+
+  private static String decodeUtf8Strict(final byte[] bytes) throws CharacterCodingException {
+    return StandardCharsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(bytes))
+        .toString();
+  }
+
+  private static boolean containsNul(final byte[] bytes) {
+    for (final byte value : bytes) {
+      if (value == 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Wraps read failures so the reported message names the file that could not be read.
+   *
+   * @param relativePath the repository-relative path being read
+   * @param listener the downstream listener, may be null
+   * @return a listener that reports a file-specific message, or null when listener is null
+   * @since 1.0.0
+   */
+  private static ExceptionalListener readFailureListener(
+      final String relativePath,
+      final ExceptionalListener listener
+  ) {
+    if (listener == null) {
+      return null;
+    }
+    return error -> listener.onError(new IOException("Failed to read repository file '" + relativePath + "'", error));
   }
 }
