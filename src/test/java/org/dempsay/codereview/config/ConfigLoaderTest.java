@@ -100,8 +100,10 @@ public class ConfigLoaderTest {
   }
 
   @Test
-  public void loadBundledDefaultsWhenNoExplicitPathAndNoUserConfig() {
-    final AppConfig appConfig = ExceptionalSupport.response(ConfigLoader.load(null));
+  public void loadBundledDefaultsWhenNoExplicitPathAndNoUserConfig() throws Exception {
+    final Path missingUserConfig = Files.createTempDirectory("code-review-no-user-config").resolve("config.json");
+
+    final AppConfig appConfig = ExceptionalSupport.response(ConfigLoader.load(null, missingUserConfig, null));
 
     assertEquals("ollama", appConfig.model().provider());
     assertEquals("qwen3-coder-next-256k:latest", appConfig.model().name());
@@ -113,6 +115,28 @@ public class ConfigLoaderTest {
     assertEquals(256, appConfig.maxAgentDiffKb());
     assertEquals(0, appConfig.maxFilesPerAgent());
     assertTrue(appConfig.repoExcludeExtensions().isEmpty());
+  }
+
+  @Test
+  public void loadUserConfigWhenNoExplicitPathAndUserConfigExists() throws Exception {
+    final Path userConfig = Files.createTempDirectory("code-review-user-config").resolve("config.json");
+    Files.writeString(
+        userConfig,
+        """
+        {
+          "model": {
+            "provider": "openrouter",
+            "name": "anthropic/claude-sonnet-4"
+          },
+          "rulesDir": "~/custom-rules"
+        }
+        """
+    );
+
+    final AppConfig appConfig = ExceptionalSupport.response(ConfigLoader.load(null, userConfig, null));
+
+    assertEquals("openrouter", appConfig.model().provider());
+    assertEquals("anthropic/claude-sonnet-4", appConfig.model().name());
   }
 
   @Test
