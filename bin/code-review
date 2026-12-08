@@ -49,14 +49,19 @@ if [[ ! -f "${JAR}" ]]; then
   exit 1
 fi
 
-JAVA_BIN="$(which java 2>/dev/null || true)"
-if [[ -z "${JAVA_BIN}" ]]; then
+JAVA_BIN="$(command -v java 2>/dev/null || true)"
+if [[ -z "${JAVA_BIN}" || ! -x "${JAVA_BIN}" ]]; then
   if [[ -n "${JAVA_HOME:-}" && -x "${JAVA_HOME}/bin/java" ]]; then
     JAVA_BIN="${JAVA_HOME}/bin/java"
   else
-    echo "code-review: java not found on PATH (which java) and JAVA_HOME is unset or invalid" >&2
-    echo "Install Java 21+ or set JAVA_HOME." >&2
-    exit 1
+    JAVA_HOME_FROM_SYSTEM="$(/usr/libexec/java_home -v 21 2>/dev/null || true)"
+    if [[ -n "${JAVA_HOME_FROM_SYSTEM}" && -x "${JAVA_HOME_FROM_SYSTEM}/bin/java" ]]; then
+      JAVA_BIN="${JAVA_HOME_FROM_SYSTEM}/bin/java"
+    else
+      echo "code-review: java not found on PATH, JAVA_HOME, or /usr/libexec/java_home" >&2
+      echo "Install Java 21+ or set JAVA_HOME." >&2
+      exit 1
+    fi
   fi
 fi
 
