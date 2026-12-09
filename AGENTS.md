@@ -28,10 +28,14 @@ Hybrid tracker:
 
 ## Session start
 
-- Read `TODO.md` for task status
-- For pending tasks with issue links, read the issue (`gh issue view N`) for acceptance criteria
-- Read `PRD.md` and `PRD-updated.md` for requirements
-- Read `~/.grok/rules/maven.md` (this project has `pom.xml`)
+Read only the project guidance relevant to the task:
+
+- Read `TODO.md` when starting backlog/task work.
+- For a pending task with an issue link, read the issue (`gh issue view N`) for full context when network is available.
+- Read `PRD.md` and `PRD-updated.md` when changing behavior, requirements, or architecture.
+- Read `~/.grok/rules/maven.md` when modifying or building Java/Maven code.
+
+Always read this file before editing the repository. Do not load unrelated project documents eagerly.
 
 ## Exceptional error handling (mandatory)
 

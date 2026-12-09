@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
-# Sync ~/tools/code-review (or CODE_REVIEW_HOME) before push so the local install matches HEAD.
+# Sync ~/tools/code-review (or CODE_REVIEW_HOME) before push so the local install matches master.
+# Only runs when the push updates the remote master branch; feature-branch pushes skip the install.
 set -euo pipefail
+
+pushes_master=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "${remote_ref}" == "refs/heads/master" && "${local_sha}" != 0000000000000000000000000000000000000000 ]]; then
+    pushes_master=true
+  fi
+done
+
+if [[ "${pushes_master}" != true ]]; then
+  echo "[pre-push] Not pushing master; skipping local code-review install."
+  exit 0
+fi
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 INSTALL_SCRIPT="${REPO_ROOT}/bin/install-local"

@@ -1,6 +1,7 @@
 package org.dempsay.codereview;
 
 import org.dempsay.codereview.cli.CodeReviewCommand;
+import org.dempsay.codereview.support.FailureCapture;
 import picocli.CommandLine;
 
 /**
@@ -24,7 +25,7 @@ public final class CodeReviewApplication {
     final CommandLine commandLine = new CommandLine(new CodeReviewCommand());
     hideGenerateCompletionHelp(commandLine);
     commandLine.setExecutionExceptionHandler((exception, cmd, parseResult) -> {
-      cmd.getErr().println(cmd.getColorScheme().errorText(exception.getMessage()));
+      cmd.getErr().println(cmd.getColorScheme().errorText("code-review: " + FailureCapture.describe(exception)));
       return 1;
     });
     final int exitCode = commandLine.execute(args);

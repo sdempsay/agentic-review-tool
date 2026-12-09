@@ -50,7 +50,15 @@ public final class ConfigLoader {
       final Path explicitConfigPath,
       final ExceptionalListener listener
   ) {
-    final Path configPath = resolveConfigPath(explicitConfigPath);
+    return load(explicitConfigPath, DEFAULT_USER_CONFIG, listener);
+  }
+
+  static ExceptionalResponse<AppConfig> load(
+      final Path explicitConfigPath,
+      final Path userConfigPath,
+      final ExceptionalListener listener
+  ) {
+    final Path configPath = resolveConfigPath(explicitConfigPath, userConfigPath);
     return readConfig(configPath, listener)
         .chain((readListener, root) -> ExceptionalResponse.success(toAppConfig(root)), listener);
   }
@@ -72,12 +80,12 @@ public final class ConfigLoader {
     return "bundled classpath:/default-config.json (rebuild with mvn package after edits)";
   }
 
-  private static Path resolveConfigPath(final Path explicitConfigPath) {
+  private static Path resolveConfigPath(final Path explicitConfigPath, final Path userConfigPath) {
     if (explicitConfigPath != null) {
       return explicitConfigPath;
     }
-    if (Files.isRegularFile(DEFAULT_USER_CONFIG)) {
-      return DEFAULT_USER_CONFIG;
+    if (Files.isRegularFile(userConfigPath)) {
+      return userConfigPath;
     }
     return null;
   }

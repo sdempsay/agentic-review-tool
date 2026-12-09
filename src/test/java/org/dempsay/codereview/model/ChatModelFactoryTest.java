@@ -1,10 +1,13 @@
 package org.dempsay.codereview.model;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.ollama.OllamaChatModel;
+import dev.langchain4j.model.ollama.OllamaStreamingChatModel;
 import org.dempsay.codereview.config.ModelConfig;
 import org.junit.Test;
 
@@ -17,6 +20,7 @@ public class ChatModelFactoryTest {
     final ChatModel chatModel = ChatModelFactory.create(model, 4096);
 
     assertNotNull(chatModel);
+    assertEquals(Boolean.FALSE, ((OllamaChatModel) chatModel).defaultRequestParameters().think());
   }
 
   @Test
@@ -27,6 +31,10 @@ public class ChatModelFactoryTest {
     final StreamingChatModel streamingModel = ChatModelFactory.createStreaming(model, 4096);
 
     assertNotNull(streamingModel);
+    assertEquals(
+        Boolean.FALSE,
+        ((OllamaStreamingChatModel) streamingModel).defaultRequestParameters().think()
+    );
   }
 
   @Test
